@@ -1,0 +1,11 @@
+body {
+  background-color: #f5f6fa;
+}
+
+.navbar-brand {
+  letter-spacing: 0.3px;
+}
+
+.card {
+  border-radius: 10px;
+}
