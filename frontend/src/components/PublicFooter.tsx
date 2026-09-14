@@ -1,4 +1,8 @@
-const PublicFooter = () => {
+interface PublicFooterProps {
+  onOpenStaffPortal?: () => void;
+}
+
+const PublicFooter = ({ onOpenStaffPortal }: PublicFooterProps) => {
   return (
     <footer className="public-footer">
       <div className="footer-top">
@@ -7,10 +11,10 @@ const PublicFooter = () => {
           <div className="public-brand">
             <div className="public-logo">
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <rect x="1" y="1" width="6" height="6" rx="1" fill="white" />
-                <rect x="9" y="1" width="6" height="6" rx="1" fill="white" />
-                <rect x="1" y="9" width="6" height="6" rx="1" fill="white" />
-                <rect x="9" y="9" width="6" height="6" rx="1" fill="white" />
+                <rect x="1" y="1" width="6" height="6" rx="1" fill="#00d2b4" />
+                <rect x="9" y="1" width="6" height="6" rx="1" fill="#3b82f6" />
+                <rect x="1" y="9" width="6" height="6" rx="1" fill="#3b82f6" />
+                <rect x="9" y="9" width="6" height="6" rx="1" fill="#00d2b4" />
               </svg>
             </div>
             <div>
@@ -18,15 +22,13 @@ const PublicFooter = () => {
               <div className="public-brand-subtitle">KOCHI METRO RAIL</div>
             </div>
           </div>
-          <p>
-            Kochi Metro Rail Limited — a joint venture of the{" "}
-            <a href="#about">Government of Kerala</a> and the{" "}
-            <a href="#about">Government of India</a>. Transforming urban
-            mobility since 2017.
+          <p className="footer-desc">
+            A 50:50 Joint Venture between the Government of India and the
+            Government of Kerala, operating rapid transit for Greater Kochi.
           </p>
         </div>
 
-        {/* Quick Links */}
+        {/* Quick links */}
         <div className="footer-links-col">
           <h4>QUICK LINKS</h4>
           <a href="#about">About KMRL</a>
@@ -39,7 +41,18 @@ const PublicFooter = () => {
         {/* Resources */}
         <div className="footer-links-col">
           <h4>RESOURCES</h4>
-          <a href="/login" className="colored">Staff Portal</a>
+          <a
+            href="/login"
+            className="colored"
+            onClick={(e) => {
+              if (onOpenStaffPortal) {
+                e.preventDefault();
+                onOpenStaffPortal();
+              }
+            }}
+          >
+            Staff Portal
+          </a>
           <a href="#reports">Annual Reports</a>
           <a href="#sustainability" className="colored">Sustainability</a>
           <a href="#press">Press Releases</a>

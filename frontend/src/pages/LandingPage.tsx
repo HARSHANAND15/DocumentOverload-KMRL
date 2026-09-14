@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import PublicNavbar from "../components/PublicNavbar";
 import PublicFooter from "../components/PublicFooter";
+import StaffPortalModal from "../components/StaffPortalModal";
 import "../styles/landing.css";
 
 /* ── Count-up hook ── */
@@ -220,10 +221,11 @@ function highlightText(text: string, highlights: string[]) {
 
 const LandingPage = () => {
   const navigate = useNavigate();
+  const [isStaffModalOpen, setIsStaffModalOpen] = useState(false);
 
   return (
     <div className="landing-page">
-      <PublicNavbar />
+      <PublicNavbar onOpenStaffPortal={() => setIsStaffModalOpen(true)} />
 
       {/* ── HERO ── */}
       <section className="hero-section">
@@ -242,7 +244,11 @@ const LandingPage = () => {
               world-class infrastructure.
             </p>
             <div className="hero-buttons">
-              <button className="btn-primary-dark" onClick={() => navigate("/login")}>
+              <button
+                type="button"
+                className="btn-primary-dark"
+                onClick={() => setIsStaffModalOpen(true)}
+              >
                 Access Staff Portal →
               </button>
               <a href="#about" className="btn-outline-dark">Learn More</a>
@@ -386,7 +392,11 @@ const LandingPage = () => {
           intelligence and purpose.
         </p>
         <div className="center">
-          <button className="btn-white" onClick={() => navigate("/login")}>
+          <button
+            type="button"
+            className="btn-white"
+            onClick={() => setIsStaffModalOpen(true)}
+          >
             Access the Portal →
           </button>
         </div>
@@ -443,13 +453,23 @@ const LandingPage = () => {
         </div>
 
         <div className="center">
-          <button className="btn-primary-dark btn-large" onClick={() => navigate("/login")}>
+          <button
+            type="button"
+            className="btn-primary-dark btn-large"
+            onClick={() => setIsStaffModalOpen(true)}
+          >
             Access Staff Document Portal →
           </button>
         </div>
       </section>
 
-      <PublicFooter />
+      <PublicFooter onOpenStaffPortal={() => setIsStaffModalOpen(true)} />
+
+      {/* Staff Portal Popup Modal (Admin & Employee) */}
+      <StaffPortalModal
+        isOpen={isStaffModalOpen}
+        onClose={() => setIsStaffModalOpen(false)}
+      />
     </div>
   );
 };

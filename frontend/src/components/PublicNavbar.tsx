@@ -9,7 +9,11 @@ const navLinks = [
   { label: "Contact",    href: "#contact" },
 ];
 
-const PublicNavbar = () => {
+interface PublicNavbarProps {
+  onOpenStaffPortal?: () => void;
+}
+
+const PublicNavbar = ({ onOpenStaffPortal }: PublicNavbarProps) => {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
 
@@ -18,6 +22,14 @@ const PublicNavbar = () => {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const handlePortalClick = () => {
+    if (onOpenStaffPortal) {
+      onOpenStaffPortal();
+    } else {
+      navigate("/login");
+    }
+  };
 
   return (
     <header className={`public-navbar${scrolled ? " scrolled" : ""}`}>
@@ -49,7 +61,11 @@ const PublicNavbar = () => {
         </nav>
 
         {/* Staff Portal Button */}
-        <button className="staff-portal-btn" onClick={() => navigate("/login")}>
+        <button
+          type="button"
+          className="staff-portal-btn"
+          onClick={handlePortalClick}
+        >
           <svg
             width="12" height="12" viewBox="0 0 24 24"
             fill="none" stroke="currentColor"
