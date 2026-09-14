@@ -1,11 +1,514 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --kmrl-blue: #173f78;
+  --kmrl-dark: #123563;
+  --kmrl-light-blue: #2467d6;
+  --kmrl-bg: #eef2f7;
+  --kmrl-border: #dce3ec;
+  --text: #101828;
+  --muted: #667085;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
+}
+
 body {
-  background-color: #f5f6fa;
+  font-family: 'Inter', Arial, sans-serif;
+  background: var(--kmrl-bg);
+  color: var(--text);
 }
 
-.navbar-brand {
-  letter-spacing: 0.3px;
+/* =========================================
+   KMRL METRO BACKGROUND
+========================================= */
+
+.app-shell {
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(238, 242, 247, 0.96),
+      rgba(246, 248, 251, 0.93)
+    );
 }
 
-.card {
-  border-radius: 10px;
+/* Metro track */
+
+.app-shell::before {
+  content: "";
+  position: fixed;
+  left: 190px;
+  right: -100px;
+  bottom: 35px;
+  height: 160px;
+  pointer-events: none;
+  opacity: 0.10;
+
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 0 35%,
+      #173f78 36% 38%,
+      transparent 39% 53%,
+      #173f78 54% 56%,
+      transparent 57%
+    );
+
+  transform: perspective(500px) rotateX(62deg);
+  transform-origin: bottom;
+  z-index: 0;
+}
+
+/* Metro route lines */
+
+.app-shell::after {
+  content: "";
+  position: fixed;
+  width: 850px;
+  height: 850px;
+  right: -280px;
+  top: -280px;
+  pointer-events: none;
+  opacity: 0.08;
+
+  border: 3px solid #2467d6;
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 0 55px rgba(36, 103, 214, 0.15),
+    0 0 0 110px rgba(36, 103, 214, 0.10),
+    0 0 0 165px rgba(36, 103, 214, 0.07);
+
+  z-index: 0;
+}
+
+/* =========================================
+   SIDEBAR
+========================================= */
+
+.sidebar {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 190px;
+  background:
+    linear-gradient(
+      180deg,
+      #173f78 0%,
+      #173f78 55%,
+      #123563 100%
+    );
+  color: white;
+  z-index: 1000;
+  box-shadow: 4px 0 18px rgba(16, 24, 40, 0.08);
+}
+
+.sidebar-brand {
+  height: 64px;
+  padding: 14px 15px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.10);
+}
+
+.kmrl-logo {
+  width: 32px;
+  height: 32px;
+  background: #2876ef;
+  border-radius: 5px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  box-shadow: 0 3px 8px rgba(0,0,0,.15);
+}
+
+.brand-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.brand-subtitle {
+  font-size: 8px;
+  color: rgba(255,255,255,.62);
+  margin-top: 2px;
+}
+
+.sidebar-menu {
+  padding: 14px 0;
+}
+
+.sidebar-menu a {
+  height: 40px;
+  margin: 2px 5px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #c9d8ee;
+  text-decoration: none;
+  font-size: 13px;
+  border-radius: 4px;
+  transition: .2s;
+}
+
+.sidebar-menu a:hover {
+  background: rgba(255,255,255,.08);
+  color: white;
+}
+
+.sidebar-menu a.active {
+  background: rgba(255,255,255,.14);
+  color: white;
+  font-weight: 600;
+  border-left: 2px solid white;
+}
+
+.sidebar-icon {
+  width: 18px;
+  text-align: center;
+}
+
+/* =========================================
+   MAIN AREA
+========================================= */
+
+.main-wrapper {
+  margin-left: 190px;
+  min-height: 100vh;
+  position: relative;
+  z-index: 1;
+}
+
+.topbar {
+  height: 48px;
+  background: rgba(255,255,255,.96);
+  border-bottom: 1px solid #dce2ea;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+}
+
+.breadcrumb {
+  margin: 0;
+  font-size: 12px;
+  color: #667085;
+}
+
+.breadcrumb strong {
+  color: #101828;
+}
+
+.top-user {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.avatar {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: #173f78;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.user-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.user-role {
+  color: #667085;
+  font-size: 9px;
+}
+
+/* =========================================
+   PAGE CONTENT
+========================================= */
+
+.page-content {
+  padding: 24px 20px 50px;
+  min-height: calc(100vh - 48px);
+}
+
+.page-container {
+  max-width: 1090px;
+  margin: auto;
+}
+
+.page-title {
+  font-size: 22px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.page-subtitle {
+  color: #667085;
+  font-size: 12px;
+}
+
+/* =========================================
+   CARDS
+========================================= */
+
+.kmrl-card {
+  background: rgba(255,255,255,.96);
+  border: 1px solid var(--kmrl-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 7px rgba(16,24,40,.04);
+}
+
+.card-header-custom {
+  padding: 15px 17px;
+  border-bottom: 1px solid #e4e7ec;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-body-custom {
+  padding: 16px;
+}
+
+/* =========================================
+   BUTTONS
+========================================= */
+
+.btn-kmrl {
+  border: none;
+  background: #173f78;
+  color: white;
+  border-radius: 5px;
+  padding: 9px 15px;
+  font-size: 12px;
+  font-weight: 600;
+  transition: .2s;
+}
+
+.btn-kmrl:hover {
+  background: #123563;
+  color: white;
+  transform: translateY(-1px);
+}
+
+/* =========================================
+   DASHBOARD STATS
+========================================= */
+
+.stat-card {
+  padding: 17px;
+  min-height: 135px;
+}
+
+.stat-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef4ff;
+  color: #2467d6;
+  margin-bottom: 12px;
+}
+
+.stat-number {
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.stat-note {
+  font-size: 10px;
+  color: #667085;
+  margin-top: 2px;
+}
+
+/* =========================================
+   TABLE
+========================================= */
+
+.kmrl-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.kmrl-table th {
+  background: #f4f6f9;
+  color: #475467;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 11px 13px;
+  text-align: left;
+}
+
+.kmrl-table td {
+  padding: 11px 13px;
+  border-top: 1px solid #e4e7ec;
+  font-size: 11px;
+  color: #475467;
+}
+
+.kmrl-table tr:hover td {
+  background: #fafcff;
+}
+
+/* =========================================
+   STATUS BADGES
+========================================= */
+
+.badge-completed {
+  color: #087443;
+  background: #dff8ed;
+}
+
+.badge-processing {
+  color: #9a6700;
+  background: #fff1c7;
+}
+
+.badge-failed {
+  color: #b42318;
+  background: #fee4e2;
+}
+
+.kmrl-badge {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+/* =========================================
+   UPLOAD
+========================================= */
+
+.upload-zone {
+  border: 1px dashed #c8d0dc;
+  background: rgba(255,255,255,.95);
+  min-height: 265px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: .2s;
+}
+
+.upload-zone:hover {
+  border-color: #2467d6;
+  background: #fbfdff;
+}
+
+.upload-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #edf3fc;
+  color: #2467d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+}
+
+/* =========================================
+   SEARCH
+========================================= */
+
+.search-box {
+  height: 48px;
+  background: white;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  flex: 1;
+  font-size: 13px;
+}
+
+.search-box button {
+  background: #173f78;
+  color: white;
+  border: none;
+  padding: 8px 17px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 900px) {
+  .sidebar {
+    width: 70px;
+  }
+
+  .main-wrapper {
+    margin-left: 70px;
+  }
+
+  .brand-title,
+  .brand-subtitle,
+  .sidebar-menu span {
+    display: none;
+  }
+
+  .sidebar-menu a {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .app-shell::before {
+    left: 70px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page-content {
+    padding: 16px 12px 30px;
+  }
+
+  .topbar {
+    padding: 0 12px;
+  }
+
+  .user-name,
+  .user-role {
+    display: none;
+  }
 }

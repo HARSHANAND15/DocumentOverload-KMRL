@@ -1,62 +1,91 @@
-import { useState, FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
-import { uploadDocument } from "../services/document.service";
+import { useRef, useState } from "react";
+import PageLayout from "../components/PageLayout";
 
-const UploadDocument = () => {
+export default function UploadDocument() {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
-  const [title, setTitle] = useState("");
-  const [tags, setTags] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!file) {
-      setError("Please select a file to upload");
-      return;
-    }
-    setError("");
-    setLoading(true);
-    try {
-      const doc = await uploadDocument(file, title, tags);
-      navigate(`/documents/${doc._id}`);
-    } catch (err) {
-      setError("Upload failed. Please try again.");
-    } finally {
-      setLoading(false);
-    }
+  const handleFile = (selected: File | undefined) => {
+    if (selected) setFile(selected);
   };
 
   return (
-    <div className="container py-4" style={{ maxWidth: 560 }}>
-      <h4 className="mb-4">Upload Document</h4>
-      {error && <div className="alert alert-danger py-2">{error}</div>}
-      <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <label className="form-label">Title</label>
-          <input className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Safety Inspection Report - Aluva Station" />
-        </div>
-        <div className="mb-3">
-          <label className="form-label">Tags (comma separated)</label>
-          <input className="form-control" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="e.g. inspection, aluva, q3" />
-        </div>
-        <div className="mb-3">
-          <label className="form-label">File (PDF, DOCX, XLSX, images)</label>
+    <PageLayout className="upload-page">
+      <div className="upload-container">
+        <h1>Upload Document</h1>
+
+        <p>
+          Upload a document to begin AI-powered processing and
+          classification.
+        </p>
+
+        <div
+          className="upload-box"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            handleFile(e.dataTransfer.files[0]);
+          }}
+          onClick={() => inputRef.current?.click()}
+        >
+          <div className="upload-icon">↥</div>
+
+          <h3>Drag & drop your document here</h3>
+
+          <span>
+            or <b>browse</b> from your computer
+          </span>
+
+          <div className="file-types">
+            <span>PDF</span>
+            <span>PNG</span>
+            <span>JPG</span>
+            <span>XLSX</span>
+            <span>DOCX</span>
+          </div>
+
+          <small>Maximum file size: 100 MB</small>
+
           <input
+            ref={inputRef}
             type="file"
-            className="form-control"
-            accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-            required
+            hidden
+            accept=".pdf,.png,.jpg,.jpeg,.xlsx,.docx"
+            onChange={(e) =>
+              handleFile(e.target.files?.[0])
+            }
           />
         </div>
-        <button className="btn btn-primary w-100" type="submit" disabled={loading}>
-          {loading ? "Uploading..." : "Upload"}
-        </button>
-      </form>
-    </div>
-  );
-};
 
-export default UploadDocument;
+        {file && (
+          <div className="selected-file">
+            <strong>Selected document</strong>
+            <span>{file.name}</span>
+
+            <button className="primary-button">
+              Start AI Processing
+            </button>
+          </div>
+        )}
+
+        <div className="demo-upload">
+          — or try a demo upload —
+
+          <button
+            onClick={() =>
+              setFile(
+                new File(
+                  ["Demo maintenance report"],
+                  "Maintenance_Report_April_2026.pdf",
+                  { type: "application/pdf" }
+                )
+              )
+            }
+          >
+            Simulate: Maintenance_Report_April_2026.pdf
+          </button>
+        </div>
+      </div>
+    </PageLayout>
+  );
+}
