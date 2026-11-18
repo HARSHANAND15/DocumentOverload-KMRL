@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { KMRLDocument, KMRLDepartment, KMRLDocumentStatus } from "../types";
-import { documentStore } from "../services/documentStore";
+import { getDepartmentStats, listKMRLDocuments } from "../services/document.service";
 import { SolutionModal } from "../components/SolutionModal";
 
 const DEPT_CONFIG: Record<
@@ -36,12 +36,17 @@ export default function AdminDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeModalDoc, setActiveModalDoc] = useState<KMRLDocument | null>(null);
 
+  const loadDocuments = async () => {
+    try {
+      setDocuments(await listKMRLDocuments());
+    } catch (error) {
+      console.error("Unable to load documents from the KMRL API", error);
+      setDocuments([]);
+    }
+  };
+
   useEffect(() => {
-    setDocuments(documentStore.getDocuments());
-    const unsubscribe = documentStore.subscribe((updated) => {
-      setDocuments(updated);
-    });
-    return () => unsubscribe();
+    void loadDocuments();
   }, []);
 
   const filteredDocs = documents.filter((doc) => {
@@ -63,7 +68,7 @@ export default function AdminDashboard() {
   const autoModeCount = documents.filter((d) => d.mode === "AUTO").length;
   const clearanceRate = totalCount > 0 ? Math.round((resolvedCount / totalCount) * 100) : 0;
 
-  const departmentStats = documentStore.getDepartmentStats();
+  const departmentStats = getDepartmentStats(documents);
 
   return (
     <div className="app-shell">
@@ -753,12 +758,7 @@ export default function AdminDashboard() {
         document={activeModalDoc}
         isOpen={!!activeModalDoc}
         onClose={() => setActiveModalDoc(null)}
-        onUpdate={() => {
-          setDocuments(documentStore.getDocuments());
-          if (activeModalDoc) {
-            setActiveModalDoc(documentStore.getDocumentById(activeModalDoc.id) || null);
-          }
-        }}
+        onUpdate={() => void loadDocuments()}
       />
     </div>
   );

@@ -228,14 +228,15 @@ const Register = () => {
             <>
               <div className="mb-3">
                 <label className="form-label small fw-semibold">
-                  Admin Authorization Key (Secret)
+                  Admin Authorization Key (Secret) *
                 </label>
                 <input
                   type="password"
                   className="form-control form-control-sm"
                   value={adminSecret}
                   onChange={(e) => setAdminSecret(e.target.value)}
-                  placeholder="KMRL_ADMIN_2026 (Optional in dev)"
+                  placeholder="Enter the administrator authorization key"
+                  required
                 />
               </div>
               <div className="mb-3">

@@ -52,7 +52,7 @@ const formatAdminResponse = (admin: IAdmin) => {
     employeeId: admin.employeeId || "",
     phoneNumber: admin.phoneNumber || "",
     collection: "admins",
-    token: generateToken(admin._id.toString(), "admin"),
+    token: generateToken(admin._id.toString(), "admin", admin.email),
   };
 };
 
@@ -68,7 +68,7 @@ const formatEmployeeResponse = (employee: IEmployee) => {
     designation: employee.designation || "Technical Staff",
     phoneNumber: employee.phoneNumber || "",
     collection: "employees",
-    token: generateToken(employee._id.toString(), employee.role),
+    token: generateToken(employee._id.toString(), employee.role, employee.email),
   };
 };
 
@@ -148,11 +148,12 @@ export const adminRegister = async (req: Request, res: Response) => {
       });
     }
 
-    // Verify secret key for security
-    if (adminSecret && adminSecret !== env.adminSecret) {
+    // Admin registration must always be authorized by the server-side key.
+    // Allowing the field to be omitted would make this public registration.
+    if (!adminSecret || adminSecret !== env.adminSecret) {
       return res.status(403).json({
         success: false,
-        message: "Invalid Admin Authorization Key. Registration prohibited.",
+        message: "A valid Admin Authorization Key is required for registration.",
       });
     }
 
@@ -183,7 +184,7 @@ export const adminRegister = async (req: Request, res: Response) => {
       department: department?.trim() || "Operations & Administration",
       designation: designation?.trim() || "System Administrator",
       employeeId: employeeId?.trim() || "KMRL-ADM-" + Math.floor(100 + Math.random() * 900),
-      adminSecret: adminSecret || env.adminSecret,
+      adminSecret,
     });
 
     res.status(201).json({

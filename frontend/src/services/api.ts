@@ -7,9 +7,13 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const stored = localStorage.getItem("kmrl_user");
   if (stored) {
-    const user = JSON.parse(stored);
-    if (user?.token) {
-      config.headers.Authorization = `Bearer ${user.token}`;
+    try {
+      const user = JSON.parse(stored);
+      if (user?.token) {
+        config.headers.Authorization = `Bearer ${user.token}`;
+      }
+    } catch {
+      localStorage.removeItem("kmrl_user");
     }
   }
   return config;

@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { KMRLDocument, ProcessingMode } from "../types";
-import { documentStore } from "../services/documentStore";
+import {
+  resolveKMRLDocument,
+  updateKMRLDocument,
+} from "../services/document.service";
+import { useAuth } from "../context/AuthContext";
 
 interface SolutionModalProps {
   document: KMRLDocument | null;
@@ -15,22 +19,17 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
   onClose,
   onUpdate,
 }) => {
-  if (!isOpen || !document) return null;
-
-  const [currentMode, setCurrentMode] = useState<ProcessingMode>(document.mode);
-  const [solutionText, setSolutionText] = useState(
-    document.adminResolution?.approvedSolution ||
-      document.aiAnalysis.suggestedSolution ||
-      ""
-  );
-  const [adminComment, setAdminComment] = useState(
-    document.adminResolution?.comments || ""
-  );
+  const { user } = useAuth();
+  const [currentMode, setCurrentMode] = useState<ProcessingMode>("AUTO");
+  const [solutionText, setSolutionText] = useState("");
+  const [adminComment, setAdminComment] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successToast, setSuccessToast] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
+    if (!document) return;
     setCurrentMode(document.mode);
     setSolutionText(
       document.adminResolution?.approvedSolution ||
@@ -40,47 +39,60 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
     setAdminComment(document.adminResolution?.comments || "");
     setIsEditing(false);
     setSuccessToast("");
+    setActionError("");
   }, [document]);
 
-  const handleToggleMode = (newMode: ProcessingMode) => {
+  const handleToggleMode = async (newMode: ProcessingMode) => {
+    if (!document || newMode === currentMode) return;
     setCurrentMode(newMode);
-    documentStore.updateDocumentMode(document.id, newMode);
+    setActionError("");
     if (newMode === "MANUAL" && !solutionText) {
       setSolutionText("");
     } else if (newMode === "AUTO" && !solutionText) {
       setSolutionText(document.aiAnalysis.suggestedSolution || "");
     }
-    if (onUpdate) onUpdate();
+    try {
+      await updateKMRLDocument(document.id, { mode: newMode });
+      onUpdate?.();
+    } catch (error: any) {
+      setCurrentMode(document.mode);
+      setActionError(
+        error.response?.data?.message || "Unable to update the processing mode."
+      );
+    }
   };
 
-  const handleResolveAndSend = () => {
-    if (!solutionText.trim()) {
+  const handleResolveAndSend = async () => {
+    if (!document || !solutionText.trim()) {
       alert("Please provide a solution before approving/sending.");
       return;
     }
 
     setIsSubmitting(true);
-    setTimeout(() => {
-      const stored = localStorage.getItem("kmrl_user");
-      const user = stored ? JSON.parse(stored) : { name: "Rajesh Kumar (Admin)" };
-
-      documentStore.resolveDocument(
+    setActionError("");
+    try {
+      await resolveKMRLDocument(
         document.id,
-        solutionText,
-        adminComment,
-        user.name || "Rajesh Kumar (Chief Admin)"
+        { approvedSolution: solutionText, comments: adminComment || undefined }
       );
-
-      setIsSubmitting(false);
       setSuccessToast("Solution successfully approved & sent to department!");
       setTimeout(() => {
-        if (onUpdate) onUpdate();
+        onUpdate?.();
         onClose();
       }, 1000);
-    }, 400);
+    } catch (error: any) {
+      setActionError(
+        error.response?.data?.message || "Unable to approve and dispatch the solution."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
+  if (!isOpen || !document) return null;
+
   const isResolved = document.status === "Resolved";
+  const isAdmin = user?.role === "admin";
 
   return (
     <div
@@ -206,6 +218,24 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
             </div>
           )}
 
+          {actionError && (
+            <div
+              role="alert"
+              style={{
+                background: "#fef2f2",
+                color: "#991b1b",
+                padding: "10px 14px",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 600,
+                marginBottom: 16,
+                border: "1px solid #fecaca",
+              }}
+            >
+              {actionError}
+            </div>
+          )}
+
           {/* Meta bar */}
           <div
             style={{
@@ -299,13 +329,15 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleMode("AUTO")}
+                disabled={!isAdmin}
                 style={{
                   border: "none",
                   padding: "6px 14px",
                   borderRadius: 6,
                   fontSize: 11,
                   fontWeight: 700,
-                  cursor: "pointer",
+                  cursor: isAdmin ? "pointer" : "not-allowed",
+                  opacity: isAdmin ? 1 : 0.65,
                   background: currentMode === "AUTO" ? "#2563eb" : "transparent",
                   color: currentMode === "AUTO" ? "#ffffff" : "#475569",
                   boxShadow:
@@ -321,13 +353,15 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleToggleMode("MANUAL")}
+                disabled={!isAdmin}
                 style={{
                   border: "none",
                   padding: "6px 14px",
                   borderRadius: 6,
                   fontSize: 11,
                   fontWeight: 700,
-                  cursor: "pointer",
+                  cursor: isAdmin ? "pointer" : "not-allowed",
+                  opacity: isAdmin ? 1 : 0.65,
                   background: currentMode === "MANUAL" ? "#0f766e" : "transparent",
                   color: currentMode === "MANUAL" ? "#ffffff" : "#475569",
                   boxShadow:
@@ -411,7 +445,7 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
                     <span>💡</span> GROQ AI SUGGESTED TECHNICAL SOLUTION
                   </div>
 
-                  {!isResolved && (
+                  {isAdmin && !isResolved && (
                     <button
                       type="button"
                       onClick={() => setIsEditing(!isEditing)}
@@ -554,7 +588,7 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
                   placeholder="Type your official administrative solution and directive for this case..."
                   value={solutionText}
                   onChange={(e) => setSolutionText(e.target.value)}
-                  disabled={isResolved}
+                  disabled={isResolved || !isAdmin}
                   style={{
                     width: "100%",
                     fontSize: 12,
@@ -587,7 +621,7 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
               placeholder="e.g., Work Order #4120 assigned to Night Shift Gang"
               value={adminComment}
               onChange={(e) => setAdminComment(e.target.value)}
-              disabled={isResolved}
+                  disabled={isResolved || !isAdmin}
               style={{
                 width: "100%",
                 fontSize: 12,
@@ -654,7 +688,7 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
               Close
             </button>
 
-            {!isResolved && (
+            {isAdmin && !isResolved && (
               <button
                 type="button"
                 onClick={handleResolveAndSend}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { KMRLDepartment } from "../types";
+import { useAuth } from "../context/AuthContext";
 
 interface NavbarProps {
   currentPage?: string;
@@ -17,17 +18,19 @@ const DEPARTMENTS: KMRLDepartment[] = [
 
 const Navbar: React.FC<NavbarProps> = ({ currentPage = "Dashboard" }) => {
   const navigate = useNavigate();
+  const { user, logoutUser } = useAuth();
   const [showDepts, setShowDepts] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const storedUser = localStorage.getItem("kmrl_user");
-  const user = storedUser
-    ? JSON.parse(storedUser)
-    : { name: "Rajesh Kumar", role: "admin", department: "Operations" };
+  const currentUser = user || {
+    name: "KMRL User",
+    role: "employee" as const,
+    department: "Operations",
+  };
 
-  const isAdmin = user.role === "admin";
-  const initials = user.name
-    ? user.name
+  const isAdmin = currentUser.role === "admin";
+  const initials = currentUser.name
+    ? currentUser.name
         .split(" ")
         .map((n: string) => n[0])
         .slice(0, 2)
@@ -35,7 +38,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage = "Dashboard" }) => {
     : "RK";
 
   const handleLogout = () => {
-    localStorage.removeItem("kmrl_user");
+    logoutUser();
     navigate("/");
   };
 
@@ -348,7 +351,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentPage = "Dashboard" }) => {
             </div>
 
             <div className="user-info">
-              <div className="user-name">{user.name}</div>
+              <div className="user-name">{currentUser.name}</div>
               <div
                 className="user-role-badge"
                 style={{ color: isAdmin ? "#2563eb" : "#0d9488" }}

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
-import { KMRLDepartment, ProcessingMode, KMRLDocument } from "../types";
+import { KMRLDepartment, ProcessingMode } from "../types";
 import { aiService, ScanResult } from "../services/aiService";
-import { documentStore } from "../services/documentStore";
+import { uploadKMRLDocument } from "../services/document.service";
 
 interface PresetSample {
   fileName: string;
@@ -116,51 +116,34 @@ export default function UploadDocument() {
     }
   };
 
-  const handleSaveAndRoute = () => {
+  const handleSaveAndRoute = async () => {
     if (!scanResult || !selectedFile) return;
 
     setIsSaving(true);
-    setTimeout(() => {
-      const stored = localStorage.getItem("kmrl_user");
-      const user = stored
-        ? JSON.parse(stored)
-        : {
-            name: "KMRL Staff Officer",
-            email: "staff@kmrl.co.in",
-            role: "employee",
-            department: scanResult.detectedDepartment,
-          };
-
-      const newDoc: KMRLDocument = {
-        id: `KMRL-DOC-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
+    try {
+      await uploadKMRLDocument({
+        file: selectedFile,
         title: scanResult.suggestedTitle,
-        originalFileName: selectedFile.name,
-        fileType: selectedFile.type || "application/pdf",
-        fileSizeKb: Math.round(selectedFile.size / 1024) || 2048,
+        tags: scanResult.aiAnalysis.keyPoints || [],
+        mode: chosenMode,
         detectedDepartment: scanResult.detectedDepartment,
         assignedDepartment: scanResult.detectedDepartment,
-        mode: chosenMode,
-        status: "Pending",
         confidenceScore: scanResult.confidenceScore,
         aiAnalysis: scanResult.aiAnalysis,
-        uploader: {
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          department: user.department || scanResult.detectedDepartment,
-        },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-
-      documentStore.addDocument(newDoc);
-      setIsSaving(false);
+      });
       setSavedSuccess(true);
-
       setTimeout(() => {
         navigate("/dashboard");
       }, 1200);
-    }, 400);
+    } catch (error: any) {
+      console.error("Unable to save the document to the KMRL API", error);
+      alert(
+        error.response?.data?.message ||
+          "The document could not be saved. Please make sure the backend server is running and try again."
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -352,7 +335,7 @@ export default function UploadDocument() {
               </div>
 
               <small style={{ fontSize: 10.5, color: "#94a3b8" }}>
-                Supports engineering schematics, maintenance audits, and telemetry up to 50MB
+                Supports engineering schematics, maintenance audits, and telemetry files within the configured upload limit
               </small>
 
               <input

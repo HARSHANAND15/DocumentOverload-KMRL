@@ -7,6 +7,8 @@ import {
   analyzeDocument,
   getDocuments,
   getDocumentById,
+  updateDocument,
+  resolveDocument,
   deleteDocument,
 } from "../controllers/document.controller";
 
@@ -33,11 +35,13 @@ router.post(
 );
 
 router.get("/:id", getDocumentById);
+router.patch("/:id", authorize("admin"), updateDocument);
 router.post(
   "/:id/analyze",
   authorize("staff", "employee", "admin"),
   analyzeDocument
 );
+router.post("/:id/resolve", authorize("admin"), resolveDocument);
 router.delete("/:id", authorize("admin"), deleteDocument);
 
 export default router;

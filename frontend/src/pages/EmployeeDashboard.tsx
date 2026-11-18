@@ -2,8 +2,13 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { KMRLDocument } from "../types";
-import { documentStore, KMRLNotification } from "../services/documentStore";
+import {
+  getDocumentNotifications,
+  KMRLNotification,
+  listKMRLDocuments,
+} from "../services/document.service";
 import { SolutionModal } from "../components/SolutionModal";
+import { useAuth } from "../context/AuthContext";
 
 const DEPT_CONFIG: Record<string, { icon: string; color: string; bg: string }> = {
   Maintenance: { icon: "🔧", color: "#d97706", bg: "#fffbeb" },
@@ -16,36 +21,36 @@ const DEPT_CONFIG: Record<string, { icon: string; color: string; bg: string }> =
 
 export default function EmployeeDashboard() {
   const navigate = useNavigate();
+  const { user: authenticatedUser } = useAuth();
   const [documents, setDocuments] = useState<KMRLDocument[]>([]);
   const [notifications, setNotifications] = useState<KMRLNotification[]>([]);
   const [activeDocModal, setActiveDocModal] = useState<KMRLDocument | null>(null);
 
-  const storedUser = localStorage.getItem("kmrl_user");
-  const user = storedUser
-    ? JSON.parse(storedUser)
-    : {
-        name: "Priya Nair",
-        email: "priya.nair@kmrl.co.in",
-        role: "employee",
-        department: "Muttom Depot Rolling Stock",
-      };
+  const user = authenticatedUser || {
+    name: "KMRL Staff",
+    email: "",
+    role: "employee" as const,
+    department: "KMRL Operations",
+  };
+
+  const loadDocuments = async () => {
+    try {
+      const apiDocuments = await listKMRLDocuments();
+      setDocuments(apiDocuments);
+      setNotifications(getDocumentNotifications(apiDocuments, user.email));
+    } catch (error) {
+      console.error("Unable to load documents from the KMRL API", error);
+      setDocuments([]);
+      setNotifications([]);
+    }
+  };
 
   useEffect(() => {
-    setDocuments(documentStore.getDocuments());
-    setNotifications(documentStore.getNotifications());
-
-    const unsubscribe = documentStore.subscribe((updated) => {
-      setDocuments(updated);
-      setNotifications(documentStore.getNotifications());
-    });
-    return () => unsubscribe();
-  }, []);
+    void loadDocuments();
+  }, [authenticatedUser?.email]);
 
   const myUploads = documents.filter(
-    (doc) =>
-      doc.uploader.email.toLowerCase() === user.email.toLowerCase() ||
-      doc.uploader.name.toLowerCase().includes("priya") ||
-      doc.uploader.role === "employee"
+    (doc) => doc.uploader.email.toLowerCase() === user.email.toLowerCase()
   );
 
   const pendingCount = myUploads.filter((d) => d.status === "Pending").length;
@@ -493,9 +498,7 @@ export default function EmployeeDashboard() {
         document={activeDocModal}
         isOpen={!!activeDocModal}
         onClose={() => setActiveDocModal(null)}
-        onUpdate={() => {
-          setDocuments(documentStore.getDocuments());
-        }}
+        onUpdate={() => void loadDocuments()}
       />
     </div>
   );

@@ -34,26 +34,7 @@ const StaffPortalModal = ({ isOpen, onClose }: StaffPortalModalProps) => {
   };
 
   const handleDirectDemoLogin = (role: "admin" | "employee") => {
-    const userData =
-      role === "admin"
-        ? {
-            id: "1",
-            name: "Rajesh Kumar",
-            email: "rajesh.kumar@kmrl.co.in",
-            role: "admin",
-            department: "Operations & Administration",
-          }
-        : {
-            id: "2",
-            name: "Priya Nair",
-            email: "priya.nair@kmrl.co.in",
-            role: "staff",
-            department: "Safety & QA Operations",
-          };
-
-    localStorage.setItem("kmrl_user", JSON.stringify(userData));
-    onClose();
-    navigate("/dashboard");
+    handleSelectRole(role);
   };
 
   return (

@@ -3,29 +3,17 @@ import Navbar from "./Navbar";
 interface Props {
   children: React.ReactNode;
   className?: string;
+  currentPage?: string;
 }
 
-export default function PageLayout({ children, className = "" }: Props) {
+export default function PageLayout({ children, className = "", currentPage = "All Documents" }: Props) {
   return (
     <div className="app-shell">
-      <Navbar />
+      <Navbar currentPage={currentPage} />
 
       <main className="main-wrapper">
         <section className={`page-content ${className}`}>
-          <div className="metro-watermark">
-            <div className="metro-line line-one"></div>
-            <div className="metro-line line-two"></div>
-            <div className="metro-station station-one"></div>
-            <div className="metro-station station-two"></div>
-            <div className="metro-station station-three"></div>
-            <div className="metro-train">
-              <div className="train-window"></div>
-              <div className="train-window"></div>
-              <div className="train-window"></div>
-            </div>
-          </div>
-
-          <div className="page-inner">{children}</div>
+          <div className="page-container">{children}</div>
         </section>
       </main>
     </div>

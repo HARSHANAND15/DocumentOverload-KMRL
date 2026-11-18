@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { KMRLDocument, KMRLDepartment, KMRLDocumentStatus } from "../types";
-import { documentStore } from "../services/documentStore";
+import { listKMRLDocuments } from "../services/document.service";
 import { SolutionModal } from "../components/SolutionModal";
 
 const DEPARTMENT_METADATA: Record<
@@ -91,12 +91,17 @@ export default function DepartmentDetail() {
   const [search, setSearch] = useState("");
   const [activeModalDoc, setActiveModalDoc] = useState<KMRLDocument | null>(null);
 
+  const loadDocuments = async () => {
+    try {
+      setDocuments(await listKMRLDocuments());
+    } catch (error) {
+      console.error("Unable to load documents from the KMRL API", error);
+      setDocuments([]);
+    }
+  };
+
   useEffect(() => {
-    setDocuments(documentStore.getDocuments());
-    const unsubscribe = documentStore.subscribe((updated) => {
-      setDocuments(updated);
-    });
-    return () => unsubscribe();
+    void loadDocuments();
   }, []);
 
   // Filter department documents
@@ -434,9 +439,7 @@ export default function DepartmentDetail() {
         document={activeModalDoc}
         isOpen={!!activeModalDoc}
         onClose={() => setActiveModalDoc(null)}
-        onUpdate={() => {
-          setDocuments(documentStore.getDocuments());
-        }}
+        onUpdate={() => void loadDocuments()}
       />
     </div>
   );

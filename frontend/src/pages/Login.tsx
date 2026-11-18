@@ -1,8 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { login } from "../services/auth.service";
+import { useAuth } from "../context/AuthContext";
 
 const Login = () => {
   const navigate = useNavigate();
+  const { loginUser } = useAuth();
   const [searchParams] = useSearchParams();
   const initialRole = searchParams.get("role") === "employee" ? "employee" : "admin";
 
@@ -59,55 +62,17 @@ const Login = () => {
     setIsLoading(true);
 
     try {
-      // Attempt backend API login
-      const response = await fetch("http://localhost:5000/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: lowerEmail,
-          password,
-          portal: activeRole,
-        }),
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.success && result.data) {
-        localStorage.setItem("kmrl_user", JSON.stringify(result.data));
-        navigate("/dashboard");
-        return;
-      } else if (!response.ok && result.message) {
-        setErrorMessage(result.message);
-        setIsLoading(false);
-        return;
-      }
-    } catch {
-      // Backend not running / offline fallback
-      console.warn("Backend API not reachable. Using authenticated local session.");
+      const user = await login(lowerEmail, password, activeRole);
+      loginUser(user);
+      navigate("/dashboard");
+    } catch (error: any) {
+      setErrorMessage(
+        error.response?.data?.message ||
+          "Unable to sign in. Please check your credentials and make sure the server is running."
+      );
     } finally {
       setIsLoading(false);
     }
-
-    // Graceful offline development fallback
-    const userData =
-      activeRole === "admin"
-        ? {
-            id: "1",
-            name: "Rajesh Kumar",
-            email: lowerEmail,
-            role: "admin",
-            department: "Operations & Administration",
-          }
-        : {
-            id: "2",
-            name: "Priya Nair",
-            email: lowerEmail,
-            role: "employee",
-            department: "Maintenance",
-          };
-
-    localStorage.setItem("kmrl_user", JSON.stringify(userData));
-    navigate("/dashboard");
   };
 
   return (
@@ -551,6 +516,31 @@ const Login = () => {
                 : `Sign In as ${activeRole === "admin" ? "Administrator" : "Employee"} →`}
             </button>
           </form>
+
+          <div
+            style={{
+              marginTop: 18,
+              textAlign: "center",
+              fontSize: 12.5,
+              color: "#64748b",
+            }}
+          >
+            New to the portal?{" "}
+            <button
+              type="button"
+              onClick={() => navigate(`/register?role=${activeRole}`)}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: activeRole === "admin" ? "#1d4ed8" : "#0f766e",
+                fontWeight: 700,
+                padding: 0,
+                cursor: "pointer",
+              }}
+            >
+              Create a {activeRole === "admin" ? "new Admin" : "new Employee"} account
+            </button>
+          </div>
 
           <hr style={{ margin: "24px 0 18px", borderColor: "#f1f5f9" }} />
 
