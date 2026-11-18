@@ -1,166 +1,220 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import PageLayout from "../components/PageLayout";
+import { KMRLDocument, KMRLDepartment, KMRLDocumentStatus } from "../types";
+import { documentStore } from "../services/documentStore";
+import { SolutionModal } from "../components/SolutionModal";
 
-const documents = [
-  ["Maintenance_Report_April_2026.pdf", "Maintenance", "Operations", "Completed", "S. Nair", "10 Sep 2026", "v1.2"],
-  ["Safety_Inspection_Station_A.pdf", "Safety", "Safety & QA", "Processing", "P. Menon", "09 Sep 2026", "v1.0"],
-  ["Vendor_Agreement_Alstom.pdf", "Vendor Contract", "Procurement", "Completed", "R. Kumar", "08 Sep 2026", "v2.1"],
-  ["Operations_Circular_042_2026.pdf", "Operations", "Operations", "Completed", "A. Das", "07 Sep 2026", "v1.0"],
-  ["Equipment_Service_Record.xlsx", "Maintenance", "Technical", "Failed", "M. Pillai", "06 Sep 2026", "v1.0"],
-  ["Engineering_Inspection_Viaduct_B.pdf", "Engineering", "Civil & Infra", "Completed", "D. Varma", "05 Sep 2026", "v1.3"],
-  ["HR_Communication_Sep2026.pdf", "HR", "Human Resources", "Completed", "L. George", "04 Sep 2026", "v1.0"],
-  ["Regulatory_Compliance_CM.pdf", "Regulatory", "Legal & Compliance", "Completed", "R. Kumar", "03 Sep 2026", "v3.0"],
+const DEPARTMENTS: (KMRLDepartment | "All")[] = [
+  "All",
+  "Maintenance",
+  "Engineering",
+  "Operations",
+  "HR",
+  "Safety",
+  "Signalling & Telecom",
 ];
 
 export default function Documents() {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All Categories");
-  const [status, setStatus] = useState("All Status");
-
   const navigate = useNavigate();
+  const [documents, setDocuments] = useState<KMRLDocument[]>([]);
+  const [search, setSearch] = useState("");
+  const [department, setDepartment] = useState<KMRLDepartment | "All">("All");
+  const [status, setStatus] = useState<KMRLDocumentStatus | "All">("All");
+  const [activeModalDoc, setActiveModalDoc] = useState<KMRLDocument | null>(null);
+
+  useEffect(() => {
+    setDocuments(documentStore.getDocuments());
+    const unsubscribe = documentStore.subscribe((updated) => {
+      setDocuments(updated);
+    });
+    return () => unsubscribe();
+  }, []);
 
   const filtered = documents.filter((doc) => {
-    const matchesSearch = doc[0]
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    const matchesSearch =
+      doc.title.toLowerCase().includes(search.toLowerCase()) ||
+      doc.originalFileName.toLowerCase().includes(search.toLowerCase()) ||
+      doc.uploader.name.toLowerCase().includes(search.toLowerCase());
 
-    const matchesCategory =
-      category === "All Categories" || doc[1] === category;
+    const matchesDept =
+      department === "All" || doc.assignedDepartment === department;
 
-    const matchesStatus =
-      status === "All Status" || doc[3] === status;
+    const matchesStatus = status === "All" || doc.status === status;
 
-    return matchesSearch && matchesCategory && matchesStatus;
+    return matchesSearch && matchesDept && matchesStatus;
   });
 
   return (
     <PageLayout>
       <div className="page-heading-row">
         <div>
-          <h1>Documents</h1>
-          <p>{filtered.length} documents found</p>
+          <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0 }}>
+            Central Document Registry
+          </h1>
+          <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 12 }}>
+            {filtered.length} total operational records indexed across KMRL network
+          </p>
         </div>
 
         <button
           className="primary-button"
           onClick={() => navigate("/upload")}
+          style={{ display: "flex", alignItems: "center", gap: 6 }}
         >
-          ↥ &nbsp; Upload Document
+          <span>↥</span> Upload & AI Scan Document
         </button>
       </div>
 
       <div className="document-toolbar">
         <div className="search-input">
           <span>⌕</span>
-
           <input
-            placeholder="Search documents..."
+            placeholder="Search documents by title, file, or uploader..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
         <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          value={department}
+          onChange={(e) => setDepartment(e.target.value as any)}
         >
-          <option>All Categories</option>
-          <option>Maintenance</option>
-          <option>Safety</option>
-          <option>Engineering</option>
-          <option>Operations</option>
-          <option>Vendor Contract</option>
+          {DEPARTMENTS.map((dept) => (
+            <option key={dept} value={dept}>
+              {dept === "All" ? "All Departments" : dept}
+            </option>
+          ))}
         </select>
 
         <select
           value={status}
-          onChange={(e) => setStatus(e.target.value)}
+          onChange={(e) => setStatus(e.target.value as any)}
         >
-          <option>All Status</option>
-          <option>Completed</option>
-          <option>Processing</option>
-          <option>Failed</option>
+          <option value="All">All Status</option>
+          <option value="Pending">Pending</option>
+          <option value="Processing">Processing</option>
+          <option value="Resolved">Resolved</option>
         </select>
-
-        <div className="view-buttons">
-          ☷ &nbsp; ▦
-        </div>
       </div>
 
-      <div className="documents-table panel">
+      <div className="documents-table panel" style={{ overflowX: "auto" }}>
         <table>
           <thead>
             <tr>
-              <th>Document</th>
-              <th>Category</th>
+              <th>Document & Title</th>
               <th>Department</th>
-              <th>AI Status</th>
+              <th>AI Mode</th>
+              <th>Status</th>
               <th>Uploaded By</th>
-              <th>Updated</th>
-              <th>Version</th>
-              <th></th>
+              <th>Date</th>
+              <th>Action</th>
             </tr>
           </thead>
 
           <tbody>
-            {filtered.map((doc, index) => (
-              <tr key={doc[0]}>
-                <td>
-                  <button
-                    className="document-link"
-                    onClick={() =>
-                      navigate(`/documents/${index + 1}`)
-                    }
-                  >
-                    <span className="file-icon">□</span>
-                    {doc[0]}
-                  </button>
-                </td>
+            {filtered.map((doc) => {
+              const isResolved = doc.status === "Resolved";
+              return (
+                <tr key={doc.id}>
+                  <td>
+                    <button
+                      className="document-link"
+                      onClick={() => setActiveModalDoc(doc)}
+                      style={{
+                        textAlign: "left",
+                        background: "none",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 0,
+                      }}
+                    >
+                      <span className="file-icon">□</span>
+                      <strong>{doc.title}</strong>
+                    </button>
+                    <div style={{ fontSize: 10, color: "#64748b", marginLeft: 22 }}>
+                      {doc.originalFileName} • {(doc.fileSizeKb / 1024).toFixed(1)} MB
+                    </div>
+                  </td>
 
-                <td>
-                  <span className="tag">{doc[1]}</span>
-                </td>
+                  <td>
+                    <span className="tag" style={{ background: "#f1f5f9", color: "#334155" }}>
+                      {doc.assignedDepartment}
+                    </span>
+                  </td>
 
-                <td>{doc[2]}</td>
+                  <td>
+                    <span
+                      style={{
+                        background: doc.mode === "AUTO" ? "#dbeafe" : "#ccfbf1",
+                        color: doc.mode === "AUTO" ? "#1e40af" : "#0f766e",
+                        padding: "2px 8px",
+                        borderRadius: 12,
+                        fontSize: 10,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {doc.mode === "AUTO" ? "⚡ AUTO" : "✍ MANUAL"}
+                    </span>
+                  </td>
 
-                <td>
-                  <span
-                    className={`status ${
-                      doc[3] === "Completed"
-                        ? "success"
-                        : doc[3] === "Processing"
-                        ? "processing"
-                        : "failed"
-                    }`}
-                  >
-                    • &nbsp;{doc[3]}
-                  </span>
-                </td>
+                  <td>
+                    <span
+                      className={`status ${
+                        isResolved
+                          ? "success"
+                          : doc.status === "Processing"
+                          ? "processing"
+                          : "failed"
+                      }`}
+                    >
+                      • {doc.status}
+                    </span>
+                  </td>
 
-                <td>{doc[4]}</td>
-                <td>{doc[5]}</td>
-                <td>{doc[6]}</td>
+                  <td>{doc.uploader.name}</td>
+                  <td>
+                    {new Date(doc.createdAt).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </td>
 
-                <td className="actions">
-                  ◉ &nbsp; ↓
-                </td>
-              </tr>
-            ))}
+                  <td>
+                    <button
+                      onClick={() => setActiveModalDoc(doc)}
+                      style={{
+                        padding: "4px 10px",
+                        borderRadius: 6,
+                        border: "1px solid",
+                        borderColor: isResolved ? "#86efac" : "#2563eb",
+                        background: isResolved ? "#f0fdf4" : "#eff6ff",
+                        color: isResolved ? "#166534" : "#1d4ed8",
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {isResolved ? "View Solution" : "Inspect AI"}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       <div className="pagination">
-        <span>Showing 1–{filtered.length} of 10</span>
-
-        <div>
-          <button>← Prev</button>
-          <button className="active-page">1</button>
-          <button>2</button>
-          <button>Next →</button>
-        </div>
+        <span>Showing 1–{filtered.length} of {documents.length}</span>
       </div>
+
+      <SolutionModal
+        document={activeModalDoc}
+        isOpen={!!activeModalDoc}
+        onClose={() => setActiveModalDoc(null)}
+        onUpdate={() => setDocuments(documentStore.getDocuments())}
+      />
     </PageLayout>
   );
 }

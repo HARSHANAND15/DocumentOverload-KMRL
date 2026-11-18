@@ -25,10 +25,19 @@ router.use(protect);
  *     tags: [Documents]
  */
 router.get("/", getDocuments);
-router.post("/", authorize("staff", "admin"), upload.single("file"), uploadDocument);
+router.post(
+  "/",
+  authorize("staff", "employee", "admin"),
+  upload.single("file"),
+  uploadDocument
+);
 
 router.get("/:id", getDocumentById);
-router.post("/:id/analyze", authorize("staff", "admin"), analyzeDocument);
+router.post(
+  "/:id/analyze",
+  authorize("staff", "employee", "admin"),
+  analyzeDocument
+);
 router.delete("/:id", authorize("admin"), deleteDocument);
 
 export default router;

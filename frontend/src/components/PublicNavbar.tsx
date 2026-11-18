@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const navLinks = [
-  { label: "About",      href: "#about" },
-  { label: "Services",   href: "#services" },
-  { label: "Network",    href: "#network" },
+  { label: "About", href: "#about" },
+  { label: "Services", href: "#services" },
+  { label: "Network", href: "#network" },
   { label: "Technology", href: "#technology" },
-  { label: "Contact",    href: "#contact" },
+  { label: "Contact", href: "#contact" },
 ];
 
 interface PublicNavbarProps {
@@ -24,11 +24,7 @@ const PublicNavbar = ({ onOpenStaffPortal }: PublicNavbarProps) => {
   }, []);
 
   const handlePortalClick = () => {
-    if (onOpenStaffPortal) {
-      onOpenStaffPortal();
-    } else {
-      navigate("/login");
-    }
+    navigate("/login");
   };
 
   return (
@@ -56,27 +52,34 @@ const PublicNavbar = ({ onOpenStaffPortal }: PublicNavbarProps) => {
         {/* Nav Links */}
         <nav className="public-nav-links">
           {navLinks.map((l) => (
-            <a key={l.label} href={l.href}>{l.label}</a>
+            <a key={l.label} href={l.href}>
+              {l.label}
+            </a>
           ))}
         </nav>
 
-        {/* Staff Portal Button */}
+        {/* Sign In Button (Direct to Login) */}
         <button
           type="button"
           className="staff-portal-btn"
           onClick={handlePortalClick}
         >
           <svg
-            width="12" height="12" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor"
-            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
             style={{ opacity: 0.85 }}
           >
             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
             <polyline points="10 17 15 12 10 7" />
             <line x1="15" y1="12" x2="3" y2="12" />
           </svg>
-          Staff Portal
+          Sign In
         </button>
       </div>
     </header>

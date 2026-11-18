@@ -11,9 +11,11 @@ export interface IDocument extends MongoDocument {
   aiSummary?: string;
   status: DocumentStatus;
   uploadedBy: mongoose.Types.ObjectId;
+  uploaderModel: "Admin" | "Employee";
   version: number;
   tags: string[];
   createdAt: Date;
+  updatedAt: Date;
 }
 
 const DocumentSchema = new Schema<IDocument>(
@@ -29,12 +31,29 @@ const DocumentSchema = new Schema<IDocument>(
       default: "general",
     },
     aiSummary: { type: String },
-    status: { type: String, enum: ["pending", "processed", "failed"], default: "pending" },
-    uploadedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    status: {
+      type: String,
+      enum: ["pending", "processed", "failed"],
+      default: "pending",
+    },
+    uploadedBy: {
+      type: Schema.Types.ObjectId,
+      required: true,
+      refPath: "uploaderModel", // Dynamic reference to 'admins' or 'employees' collection
+    },
+    uploaderModel: {
+      type: String,
+      required: true,
+      enum: ["Admin", "Employee"],
+      default: "Employee",
+    },
     version: { type: Number, default: 1 },
     tags: [{ type: String, trim: true }],
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+    collection: "documents",
+  }
 );
 
 DocumentSchema.index({ title: "text", tags: "text", aiSummary: "text" });

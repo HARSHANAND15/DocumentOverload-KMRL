@@ -16,6 +16,8 @@ export const uploadDocument = async (req: AuthRequest, res: Response) => {
 
     const { title, tags } = req.body;
 
+    const uploaderModel = req.user!.role === "admin" ? "Admin" : "Employee";
+
     const doc = await DocumentModel.create({
       title: title || req.file.originalname,
       originalFileName: req.file.originalname,
@@ -23,12 +25,14 @@ export const uploadDocument = async (req: AuthRequest, res: Response) => {
       fileType: req.file.mimetype,
       fileSizeKb: Math.round(req.file.size / 1024),
       uploadedBy: req.user!.id,
+      uploaderModel,
       tags: tags ? tags.split(",").map((t: string) => t.trim()) : [],
     });
 
     await AuditLog.create({
       action: "DOCUMENT_UPLOADED",
       performedBy: req.user!.id,
+      performerModel: uploaderModel,
       targetDocument: doc._id,
       details: `Uploaded ${doc.originalFileName}`,
     });
@@ -123,6 +127,7 @@ export const deleteDocument = async (req: AuthRequest, res: Response) => {
     await AuditLog.create({
       action: "DOCUMENT_DELETED",
       performedBy: req.user!.id,
+      performerModel: req.user!.role === "admin" ? "Admin" : "Employee",
       details: `Deleted ${doc.originalFileName}`,
     });
 

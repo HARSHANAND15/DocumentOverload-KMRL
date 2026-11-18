@@ -41,17 +41,8 @@ const PublicFooter = ({ onOpenStaffPortal }: PublicFooterProps) => {
         {/* Resources */}
         <div className="footer-links-col">
           <h4>RESOURCES</h4>
-          <a
-            href="/login"
-            className="colored"
-            onClick={(e) => {
-              if (onOpenStaffPortal) {
-                e.preventDefault();
-                onOpenStaffPortal();
-              }
-            }}
-          >
-            Staff Portal
+          <a href="/login" className="colored">
+            Portal Sign In
           </a>
           <a href="#reports">Annual Reports</a>
           <a href="#sustainability" className="colored">Sustainability</a>
